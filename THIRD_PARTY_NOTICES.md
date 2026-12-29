@@ -18,7 +18,7 @@ The following subsetted fonts in `assets/fonts/` are licensed under the **SIL Op
 
 ## Runtime npm Dependencies
 
-Total verified runtime packages (direct + transitive): **210**
+Total verified runtime packages (direct + transitive): **195**
 
 | Package | Version | License | Notice / Repository |
 | --- | --- | --- | --- |
@@ -42,11 +42,6 @@ Total verified runtime packages (direct + transitive): **210**
 | `@expo/schema-utils` | `58.0.3` | `MIT` | Copyright (c) 2025-present 650 Industries, Inc. (aka Expo) — https://github.com/expo/expo |
 | `@expo/spawn-async` | `1.8.0` | `MIT` | Copyright (c) 2015 650 Industries — https://github.com/expo/spawn-async |
 | `@jest/schemas` | `29.6.3` | `MIT` | Copyright (c) Meta Platforms, Inc. and affiliates. — https://github.com/jestjs/jest |
-| `@jridgewell/gen-mapping` | `0.3.13` | `MIT` | Copyright 2024 Justin Ridgewell <justin@ridgewell.name> — https://github.com/jridgewell/sourcemaps |
-| `@jridgewell/remapping` | `2.3.5` | `MIT` | Copyright 2024 Justin Ridgewell <justin@ridgewell.name> — https://github.com/jridgewell/sourcemaps |
-| `@jridgewell/resolve-uri` | `3.1.3` | `MIT` | Copyright 2019 Justin Ridgewell <jridgewell@google.com> — https://github.com/jridgewell/resolve-uri |
-| `@jridgewell/sourcemap-codec` | `1.6.0` | `MIT` | Copyright 2024 Justin Ridgewell <justin@ridgewell.name> — https://github.com/jridgewell/sourcemaps |
-| `@jridgewell/trace-mapping` | `0.3.31` | `MIT` | Copyright 2024 Justin Ridgewell <justin@ridgewell.name> — https://github.com/jridgewell/sourcemaps |
 | `@radix-ui/react-collection` | `1.2.6` | `MIT` | Copyright (c) 2022 WorkOS — https://github.com/radix-ui/primitives |
 | `@radix-ui/react-compose-refs` | `1.1.7` | `MIT` | Copyright (c) 2022 WorkOS — https://github.com/radix-ui/primitives |
 | `@radix-ui/react-context` | `1.3.2` | `MIT` | Copyright (c) 2022 WorkOS — https://github.com/radix-ui/primitives |
@@ -69,8 +64,6 @@ Total verified runtime packages (direct + transitive): **210**
 | `@react-native/normalize-colors` | `0.88.2` | `MIT` | https://github.com/react/react-native |
 | `@react-native/virtualized-lists` | `0.88.2` | `MIT` | https://github.com/react/react-native |
 | `@sinclair/typebox` | `0.27.12` | `MIT` | Copyright (c) 2017-2023 Haydn Paterson (sinclair) <haydn.developer@gmail.com> — https://github.com/sinclairzx81/sinclair-typebox |
-| `@types/react-test-renderer` | `19.3.1` | `MIT` | Copyright (c) Microsoft Corporation. — https://github.com/DefinitelyTyped/DefinitelyTyped |
-| `@types/react` | `19.3.4` | `MIT` | Copyright (c) Microsoft Corporation. — https://github.com/DefinitelyTyped/DefinitelyTyped |
 | `@ungap/structured-clone` | `1.4.1` | `ISC` | Copyright (c) 2021, Andrea Giammarchi, @WebReflection — https://github.com/ungap/structured-clone |
 | `@xmldom/xmldom` | `0.8.15` | `MIT` | Copyright 2019 - present Christopher J. Brody and other contributors, as listed in: https://github.com/xmldom/xmldom/graphs/contributors — git://github.com/xmldom/xmldom |
 | `abort-controller` | `3.0.0` | `MIT` | Copyright (c) 2017 Toru Nagashima — https://github.com/mysticatea/abort-controller |
@@ -91,14 +84,12 @@ Total verified runtime packages (direct + transitive): **210**
 | `cliui` | `8.0.1` | `ISC` | Copyright (c) 2015, Contributors — yargs/cliui |
 | `color-convert` | `2.0.1` | `MIT` | Copyright (c) 2011-2016 Heather Arthur <fayearthur@gmail.com> — Qix-/color-convert |
 | `color-name` | `1.1.4` | `MIT` | Copyright (c) 2015 Dmitry Ivanov — git@github.com:colorjs/color-name |
-| `convert-source-map` | `2.0.0` | `MIT` | Copyright 2013 Thorsten Lorenz. — git://github.com/thlorenz/convert-source-map |
 | `cross-fetch` | `3.2.0` | `MIT` | Copyright (c) 2017 Leonardo Quixadá — https://github.com/lquixada/cross-fetch |
 | `cross-spawn` | `7.1.2` | `MIT` | Copyright (c) 2018 Made With MOXY Lda <hello@moxy.studio> — git@github.com:moxystudio/node-cross-spawn |
 | `css-in-js-utils` | `3.1.0` | `MIT` | Copyright (c) 2017 Robin Frischmann — https://github.com/robinweser/css-in-js-utils |
 | `css-select` | `5.2.2` | `BSD-2-Clause` | Copyright (c) Felix Böhm — git://github.com/fb55/css-select |
 | `css-tree` | `1.1.3` | `MIT` | Copyright (C) 2016-2019 by Roman Dvornov — csstree/csstree |
 | `css-what` | `6.2.2` | `BSD-2-Clause` | Copyright (c) Felix Böhm — https://github.com/fb55/css-what |
-| `csstype` | `3.2.4` | `MIT` | Copyright (c) 2017-2018 Fredrik Nicol — https://github.com/frenic/csstype |
 | `debug` | `4.4.3` | `MIT` | Copyright (c) 2014-2017 TJ Holowaychuk <tj@vision-media.ca> — git://github.com/debug-js/debug |
 | `dom-serializer` | `2.0.0` | `MIT` | Copyright (c) 2014 The cheeriojs contributors — git://github.com/cheeriojs/dom-serializer |
 | `domelementtype` | `2.3.0` | `BSD-2-Clause` | Copyright (c) Felix Böhm — git://github.com/fb55/domelementtype |
@@ -119,7 +110,6 @@ Total verified runtime packages (direct + transitive): **210**
 | `expo-glass-effect` | `58.0.6` | `MIT` | Copyright (c) 2015-present 650 Industries, Inc. (aka Expo) — https://github.com/expo/expo |
 | `expo-keep-awake` | `58.0.4` | `MIT` | Copyright (c) 2015-present 650 Industries, Inc. (aka Expo) — https://github.com/expo/expo |
 | `expo-linking` | `58.0.18` | `MIT` | Copyright (c) 2015-present 650 Industries, Inc. (aka Expo) — https://github.com/expo/expo |
-| `expo-localization` | `58.0.5` | `MIT` | Copyright (c) 2015-present 650 Industries, Inc. (aka Expo) — https://github.com/expo/expo |
 | `expo-modules-core` | `58.2.4` | `MIT` | Copyright (c) 2015-present 650 Industries, Inc. (aka Expo) — https://github.com/expo/expo |
 | `expo-modules-jsi` | `58.0.24` | `MIT` | Copyright (c) 2015-present 650 Industries, Inc. (aka Expo) — https://github.com/expo/expo |
 | `expo-modules-macros` | `0.33.0` | `MIT` | Copyright (c) 2015-present 650 Industries, Inc. (aka Expo) — https://github.com/expo/expo-modules-macros |
@@ -182,21 +172,16 @@ Total verified runtime packages (direct + transitive): **210**
 | `react-is` | `18.3.1` | `MIT` | Copyright (c) Facebook, Inc. and its affiliates. — https://github.com/facebook/react |
 | `react-is` | `19.3.1` | `MIT` | Copyright (c) Meta Platforms, Inc. and affiliates. — https://github.com/react/react |
 | `react-native-drawer-layout` | `4.2.14` | `MIT` | Copyright (c) 2017 React Native Community — https://github.com/react-navigation/react-navigation |
-| `react-native-gesture-handler` | `3.3.0` | `MIT` | Copyright (c) 2016 Software Mansion <swmansion.com> — https://github.com/software-mansion/react-native-gesture-handler |
-| `react-native-is-edge-to-edge` | `1.3.1` | `MIT` | Copyright (c) 2024 Mathieu Acthernoene — https://github.com/zoontek/react-native-edge-to-edge |
-| `react-native-reanimated` | `4.7.1` | `MIT` | Copyright (c) 2016 Software Mansion <swmansion.com> — https://github.com/software-mansion/react-native-reanimated |
 | `react-native-safe-area-context` | `5.11.1` | `MIT` | Copyright (c) 2019 Th3rd Wave — https://github.com/appandflow/react-native-safe-area-context |
 | `react-native-screens` | `4.31.0` | `MIT` | Copyright (c) 2018 Software Mansion <swmansion.com> — https://github.com/software-mansion/react-native-screens |
 | `react-native-svg` | `15.16.0` | `MIT` | Copyright (c) [2015-2016] [Horcrux] — https://github.com/software-mansion/react-native-svg |
 | `react-native-web` | `0.21.4` | `MIT` | Copyright (c) Nicolas Gallagher. — https://github.com/necolas/react-native-web |
-| `react-native-worklets` | `0.13.3` | `MIT` | Copyright (c) 2024 nobody — https://github.com/software-mansion/react-native-reanimated |
 | `react-native` | `0.88.2` | `MIT` | Copyright (c) Meta Platforms, Inc. and affiliates. — https://github.com/react/react-native |
 | `react-refresh` | `0.14.2` | `MIT` | Copyright (c) Facebook, Inc. and its affiliates. — https://github.com/facebook/react |
 | `react` | `19.3.0` | `MIT` | Copyright (c) Meta Platforms, Inc. and affiliates. — https://github.com/react/react |
 | `regenerator-runtime` | `0.13.11` | `MIT` | Copyright (c) 2014-present, Facebook, Inc. — https://github.com/facebook/regenerator/tree/main/packages/runtime |
 | `require-directory` | `2.1.1` | `MIT` | Copyright (c) 2011 Troy Goode <troygoode@gmail.com> — git://github.com/troygoode/node-require-directory |
 | `resolve-from` | `5.0.0` | `MIT` | Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (sindresorhus.com) — sindresorhus/resolve-from |
-| `rtl-detect` | `1.1.2` | `BSD-3-Clause` | Copyright 2015 Yahoo Inc. — https://github.com/shadiabuhilal/rtl-detect |
 | `scheduler` | `0.28.0` | `MIT` | Copyright (c) Meta Platforms, Inc. and affiliates. — https://github.com/react/react |
 | `semver` | `7.8.6` | `ISC` | Copyright (c) Isaac Z. Schlueter and Contributors — https://github.com/npm/node-semver |
 | `server-only` | `0.0.1` | `MIT` | https://reactjs.org/ |
