@@ -1,0 +1,53 @@
+# Dependencies
+node_modules/
+
+# Expo
+.expo/
+dist/
+dist-apks/
+web-build/
+expo-env.d.ts
+
+# Native projects (generated via `npx expo prebuild`)
+android/
+ios/
+
+# Build artifacts & binaries
+*.apk
+*.aab
+*.ipa
+*.ap_
+*.dex
+*.so
+
+# Signing keystores & secrets
+*.keystore
+*.jks
+*.p8
+*.p12
+*.mobileprovision
+google-services.json
+GoogleService-Info.plist
+.env
+.env.*
+!.env.example
+
+# Testing, coverage & reports
+coverage/
+playwright-report/
+test-results/
+
+# Logs & temporary files
+*.log
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+*.tsbuildinfo
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.idea/

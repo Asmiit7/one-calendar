@@ -1,0 +1,31 @@
+{
+  "allowedRuntimeLicenses": [
+    "MIT",
+    "ISC",
+    "Apache-2.0",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "0BSD",
+    "CC0-1.0",
+    "Unlicense",
+    "WTFPL"
+  ],
+  "fontOnlyLicenses": [
+    "OFL-1.1"
+  ],
+  "deniedLicensePatterns": [
+    "GPL",
+    "AGPL",
+    "LGPL",
+    "MPL",
+    "SSPL",
+    "EUPL",
+    "CDDL",
+    "UNLICENSED"
+  ],
+  "deniedPackages": [
+    "sweph",
+    "swisseph",
+    "mhah-panchang"
+  ]
+}
