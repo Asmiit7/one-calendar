@@ -74,12 +74,7 @@ function CustomTabBar() {
                 styles.bottomLabel,
                 {
                   color,
-                  fontFamily:
-                    settings.uiLanguage === 'ne' || settings.uiLanguage === 'hi'
-                      ? fonts.devanagari
-                      : settings.uiLanguage === 'zh'
-                        ? fonts.sc
-                        : fonts.sans,
+                  fontFamily: fonts.sans,
                   fontWeight: isActive ? '600' : '500',
                 },
               ]}
@@ -154,12 +149,7 @@ export default function TabsLayout() {
                     style={[
                       styles.navLinkText,
                       {
-                        fontFamily:
-                          settings.uiLanguage === 'ne' || settings.uiLanguage === 'hi'
-                            ? fonts.devanagari
-                            : settings.uiLanguage === 'zh'
-                              ? fonts.sc
-                              : fonts.sans,
+                        fontFamily: fonts.sans,
                         color: isActive ? theme.textPrimary : theme.textSecondary,
                         fontWeight: isActive ? '600' : '500',
                       },

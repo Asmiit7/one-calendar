@@ -978,23 +978,6 @@ const styles = StyleSheet.create({
     gap: 3,
     marginBottom: 2,
   },
-  langRow: {
-    flexDirection: 'row',
-    gap: 8,
-  },
-  langBtn: {
-    flex: 1,
-    minHeight: 40,
-    borderRadius: 8,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 10,
-  },
-  langBtnText: {
-    fontSize: 13,
-    fontWeight: '600',
-  },
   pageTitle: {
     fontSize: 22,
     fontWeight: '700',

@@ -976,12 +976,7 @@ export default function CalendarsScreen() {
                   styles.pickerBtnText,
                   {
                     color: theme.textPrimary,
-                    fontFamily:
-                      settings.uiLanguage === 'ne' || settings.uiLanguage === 'hi'
-                        ? fonts.devanagari
-                        : settings.uiLanguage === 'zh'
-                          ? fonts.sc
-                          : fonts.sans,
+                    fontFamily: fonts.sans,
                   },
                 ]}
               >
