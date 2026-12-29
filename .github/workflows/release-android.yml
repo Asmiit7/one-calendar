@@ -1,0 +1,185 @@
+name: Build and Release Android APK
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag (e.g. v1.0.0). Leave empty to use v<package.json version>.'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-android-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-android:
+    name: Build arm64-v8a & universal APKs
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Run test suite
+        run: npm test
+
+      - name: Run license and anonymity audit
+        run: node scripts/license-audit.mjs
+
+      - name: Setup Temurin JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Android SDK
+        shell: bash
+        run: |
+          if [ -z "${ANDROID_HOME:-}" ]; then
+            echo "ANDROID_HOME=/usr/local/lib/android/sdk" >> "$GITHUB_ENV"
+            echo "ANDROID_SDK_ROOT=/usr/local/lib/android/sdk" >> "$GITHUB_ENV"
+            SDK_DIR="/usr/local/lib/android/sdk"
+          else
+            SDK_DIR="$ANDROID_HOME"
+          fi
+          echo "Using Android SDK at: $SDK_DIR"
+          ls -la "$SDK_DIR"
+          CMDLINE_BIN="$(find "$SDK_DIR/cmdline-tools" -name sdkmanager 2>/dev/null | head -n 1 || true)"
+          if [ -n "$CMDLINE_BIN" ]; then
+            yes | "$CMDLINE_BIN" --licenses >/dev/null 2>&1 || true
+          fi
+
+      - name: Setup Gradle cache
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Generate Android native project
+        env:
+          CI: '1'
+        run: npx expo prebuild --platform android --clean
+
+      - name: Configure release signing (or debug fallback)
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ] && [ -n "$ANDROID_KEYSTORE_PASSWORD" ] && [ -n "$ANDROID_KEY_ALIAS" ] && [ -n "$ANDROID_KEY_PASSWORD" ]; then
+            KEYSTORE_FILE="${RUNNER_TEMP}/release.keystore"
+            printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_FILE"
+            echo "ANDROID_KEYSTORE_PATH=$KEYSTORE_FILE" >> "$GITHUB_ENV"
+            echo "ANDROID_KEYSTORE_PASSWORD=$ANDROID_KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+            echo "ANDROID_KEY_ALIAS=$ANDROID_KEY_ALIAS" >> "$GITHUB_ENV"
+            echo "ANDROID_KEY_PASSWORD=$ANDROID_KEY_PASSWORD" >> "$GITHUB_ENV"
+            echo "Release keystore configured."
+          else
+            echo "::notice::Release keystore secrets are not configured; falling back to debug signing."
+          fi
+
+      - name: Build arm64-v8a release APK
+        working-directory: android
+        run: |
+          ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a --no-daemon
+          mkdir -p ../dist
+          cp app/build/outputs/apk/release/app-release.apk ../dist/app-release-arm64-v8a.apk
+
+      - name: Build universal release APK
+        working-directory: android
+        run: |
+          ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a,x86_64,x86 --no-daemon
+          mkdir -p ../dist
+          cp app/build/outputs/apk/release/app-release.apk ../dist/app-release-universal.apk
+
+      - name: Resolve release tag and verify APKs
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "${{ github.ref_type }}" = "tag" ]; then
+            RELEASE_TAG="${{ github.ref_name }}"
+          elif [ -n "${{ inputs.tag }}" ]; then
+            RELEASE_TAG="${{ inputs.tag }}"
+          else
+            PKG_VER="$(node -p "require('./package.json').version")"
+            RELEASE_TAG="v${PKG_VER}"
+          fi
+          echo "RELEASE_TAG=${RELEASE_TAG}" >> "$GITHUB_ENV"
+
+          BUILD_TOOLS_DIR="$(find "${ANDROID_HOME}/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
+          if [ -z "$BUILD_TOOLS_DIR" ]; then
+            echo "::error::No Android build-tools directory found under ${ANDROID_HOME}/build-tools"
+            exit 1
+          fi
+
+          echo "Using build-tools: $BUILD_TOOLS_DIR"
+
+          for VARIANT in arm64-v8a universal; do
+            APK_SOURCE="dist/app-release-${VARIANT}.apk"
+            if [ ! -f "$APK_SOURCE" ]; then
+              echo "::error::Expected APK not found at $APK_SOURCE"
+              exit 1
+            fi
+
+            BADGING_OUTPUT="$("$BUILD_TOOLS_DIR/aapt2" dump badging "$APK_SOURCE")"
+            echo "=== ${VARIANT} ==="
+            echo "$BADGING_OUTPUT" | head -n 15
+            if ! echo "$BADGING_OUTPUT" | grep -q "name='io.github.onecalendar.app'"; then
+              echo "::error::APK package ID mismatch for ${VARIANT}; expected io.github.onecalendar.app"
+              exit 1
+            fi
+
+            "$BUILD_TOOLS_DIR/apksigner" verify --verbose "$APK_SOURCE"
+
+            ASSET_NAME="one-calendar-${RELEASE_TAG}-${VARIANT}.apk"
+            mv "$APK_SOURCE" "dist/${ASSET_NAME}"
+            (cd dist && sha256sum "${ASSET_NAME}" > "${ASSET_NAME}.sha256")
+          done
+
+          ls -lh dist/
+          cat dist/*.sha256
+
+      - name: Cleanup temporary keystore
+        if: always()
+        run: rm -f "${RUNNER_TEMP}/release.keystore"
+
+      - name: Upload APK artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: one-calendar-${{ env.RELEASE_TAG }}-apks
+          path: |
+            dist/one-calendar-${{ env.RELEASE_TAG }}-arm64-v8a.apk
+            dist/one-calendar-${{ env.RELEASE_TAG }}-arm64-v8a.apk.sha256
+            dist/one-calendar-${{ env.RELEASE_TAG }}-universal.apk
+            dist/one-calendar-${{ env.RELEASE_TAG }}-universal.apk.sha256
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.RELEASE_TAG }}
+          name: One Calendar ${{ env.RELEASE_TAG }}
+          generate_release_notes: true
+          prerelease: ${{ contains(env.RELEASE_TAG, '-') }}
+          files: |
+            dist/one-calendar-${{ env.RELEASE_TAG }}-arm64-v8a.apk
+            dist/one-calendar-${{ env.RELEASE_TAG }}-arm64-v8a.apk.sha256
+            dist/one-calendar-${{ env.RELEASE_TAG }}-universal.apk
+            dist/one-calendar-${{ env.RELEASE_TAG }}-universal.apk.sha256
