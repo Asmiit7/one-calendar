@@ -1,8 +1,9 @@
-import React, { useMemo } from 'react';
+import React, { memo, useCallback, useMemo } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useApp } from '../context/AppContext';
 import { WEEKDAYS } from '../data/labels';
 import type { CalendarSystem, WeekStart } from '../engine/types';
+import type { CalendarAccent, ThemePalette } from '../theme/tokens';
 
 export interface CalendarGridItem {
   id: string;
@@ -28,15 +29,168 @@ export interface CalendarGridProps {
   activeSystem: CalendarSystem;
   weekStart: WeekStart;
   cells: CalendarGridCell[];
+  selectedIso?: string;
   weekdayLabels?: readonly [string, string, string, string, string, string, string];
   weekdayLabelsFull?: readonly [string, string, string, string, string, string, string];
   onSelectDay: (gregorianIso: string) => void;
 }
 
-export function CalendarGrid({
+interface CalendarCellProps {
+  cell: CalendarGridCell;
+  isSelected: boolean;
+  isWide: boolean;
+  showRightBorder: boolean;
+  maxVisibleItems: number;
+  theme: ThemePalette;
+  accent: CalendarAccent;
+  sansFont: string;
+  onSelectDay: (gregorianIso: string) => void;
+}
+
+const CalendarCell = memo(function CalendarCell({
+  cell,
+  isSelected,
+  isWide,
+  showRightBorder,
+  maxVisibleItems,
+  theme,
+  accent,
+  sansFont,
+  onSelectDay,
+}: CalendarCellProps) {
+  const handlePress = useCallback(() => {
+    onSelectDay(cell.gregorianIso);
+  }, [onSelectDay, cell.gregorianIso]);
+
+  const isToday = cell.isToday;
+  const isWeekend = cell.dayOfWeek === 0 || cell.dayOfWeek === 6;
+  const items = cell.items ?? [];
+  const visibleItems = maxVisibleItems > 0 ? items.slice(0, maxVisibleItems) : [];
+  const overflowCount = items.length - visibleItems.length;
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={cell.accessibilityLabel}
+      accessibilityState={{ selected: isSelected }}
+      onPress={handlePress}
+      style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
+        styles.cellSlot,
+        isWide ? styles.cellWide : styles.cellMobile,
+        showRightBorder && { borderRightWidth: 1, borderRightColor: theme.borderSubtle },
+        Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : undefined,
+        {
+          backgroundColor: pressed
+            ? theme.surfaceElevated
+            : hovered && isWide
+              ? theme.surfaceSubtle
+              : isWeekend && isWide
+                ? theme.surfaceSubtle
+                : theme.surface,
+        },
+      ]}
+    >
+      {/* Selected cell: subtle top accent line (clean, zero bulky gray box) */}
+      {isSelected && !isToday && (
+        <View
+          style={[
+            styles.selectedTopBar,
+            { backgroundColor: accent.primary },
+          ]}
+        />
+      )}
+
+      {/* Day numeral: solid fill = Today, soft tinted pill = Selected */}
+      <View style={isWide ? styles.numRowWide : styles.numRowMobile}>
+        <View
+          style={[
+            styles.dayBadge,
+            isToday && { backgroundColor: accent.primary },
+            !isToday && isSelected && {
+              backgroundColor: accent.tint,
+            },
+          ]}
+        >
+          <Text
+            style={[
+              styles.dayText,
+              {
+                fontFamily: sansFont,
+                fontSize: isWide ? 13 : 14,
+                color: isToday
+                  ? accent.onPrimary
+                  : isSelected
+                    ? accent.primary
+                    : isWeekend
+                      ? theme.textSecondary
+                      : theme.textPrimary,
+                fontWeight: isToday || isSelected ? '700' : '500',
+              },
+            ]}
+          >
+            {cell.primaryLabel}
+          </Text>
+        </View>
+      </View>
+
+      {isWide ? (
+        <View style={styles.itemsStack}>
+          {visibleItems.map((it) => (
+            <View
+              key={it.id}
+              style={[styles.eventPill, { backgroundColor: it.bgColor }]}
+            >
+              <Text
+                numberOfLines={1}
+                style={[
+                  styles.eventPillText,
+                  { color: it.color, fontFamily: sansFont },
+                ]}
+              >
+                {it.title}
+              </Text>
+            </View>
+          ))}
+          {overflowCount > 0 && (
+            <Text
+              style={[
+                styles.overflowText,
+                { color: theme.textMuted, fontFamily: sansFont },
+              ]}
+            >
+              +{overflowCount} more
+            </Text>
+          )}
+        </View>
+      ) : (
+        /* Mobile: fixed baseline dot row so every day number aligns horizontally */
+        <View style={styles.dotsRow}>
+          {cell.hasFestival && (
+            <View
+              style={[styles.dot, { backgroundColor: accent.primary }]}
+            />
+          )}
+          {cell.hasSolarTerm && (
+            <View
+              style={[styles.dot, { backgroundColor: theme.solarTerm }]}
+            />
+          )}
+          {cell.hasPersonalEvent && (
+            <View
+              style={[styles.dot, { backgroundColor: theme.eventDot }]}
+            />
+          )}
+        </View>
+      )}
+    </Pressable>
+  );
+});
+
+export const CalendarGrid = memo(function CalendarGrid({
   activeSystem,
   weekStart,
   cells,
+  selectedIso,
   weekdayLabels,
   weekdayLabelsFull,
   onSelectDay,
@@ -145,129 +299,23 @@ export function CalendarGrid({
                 );
               }
 
-              const isSelected = cell.isSelected;
-              const isToday = cell.isToday;
-              const isWeekend = cell.dayOfWeek === 0 || cell.dayOfWeek === 6;
-              const items = cell.items ?? [];
-              const visibleItems = items.slice(0, maxVisibleItems);
-              const overflowCount = items.length - visibleItems.length;
+              const isSelected = selectedIso !== undefined
+                ? cell.gregorianIso === selectedIso
+                : cell.isSelected;
 
               return (
-                <Pressable
+                <CalendarCell
                   key={cell.gregorianIso}
-                  accessibilityRole="button"
-                  accessibilityLabel={cell.accessibilityLabel}
-                  accessibilityState={{ selected: isSelected }}
-                  onPress={() => onSelectDay(cell.gregorianIso)}
-                  style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
-                    styles.cellSlot,
-                    isWide ? styles.cellWide : styles.cellMobile,
-                    borderRightStyle,
-                    Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : undefined,
-                    {
-                      backgroundColor: pressed
-                        ? theme.surfaceElevated
-                        : hovered && isWide
-                          ? theme.surfaceSubtle
-                          : isWeekend && isWide
-                            ? theme.surfaceSubtle
-                            : theme.surface,
-                    },
-                  ]}
-                >
-                  {/* Selected cell: subtle top accent line (clean, zero bulky gray box) */}
-                  {isSelected && !isToday && (
-                    <View
-                      style={[
-                        styles.selectedTopBar,
-                        { backgroundColor: accent.primary },
-                      ]}
-                    />
-                  )}
-
-                  {/* Day numeral: solid fill = Today, soft tinted pill = Selected */}
-                  <View style={isWide ? styles.numRowWide : styles.numRowMobile}>
-                    <View
-                      style={[
-                        styles.dayBadge,
-                        isToday && { backgroundColor: accent.primary },
-                        !isToday && isSelected && {
-                          backgroundColor: accent.tint,
-                        },
-                      ]}
-                    >
-                      <Text
-                        style={[
-                          styles.dayText,
-                          {
-                            fontFamily: fonts.sans,
-                            fontSize: isWide ? 13 : 14,
-                            color: isToday
-                              ? accent.onPrimary
-                              : isSelected
-                                ? accent.primary
-                                : isWeekend
-                                  ? theme.textSecondary
-                                  : theme.textPrimary,
-                            fontWeight: isToday || isSelected ? '700' : '500',
-                          },
-                        ]}
-                      >
-                        {cell.primaryLabel}
-                      </Text>
-                    </View>
-                  </View>
-
-                  {isWide ? (
-                    <View style={styles.itemsStack}>
-                      {visibleItems.map((it) => (
-                        <View
-                          key={it.id}
-                          style={[styles.eventPill, { backgroundColor: it.bgColor }]}
-                        >
-                          <Text
-                            numberOfLines={1}
-                            style={[
-                              styles.eventPillText,
-                              { color: it.color, fontFamily: fonts.sans },
-                            ]}
-                          >
-                            {it.title}
-                          </Text>
-                        </View>
-                      ))}
-                      {overflowCount > 0 && (
-                        <Text
-                          style={[
-                            styles.overflowText,
-                            { color: theme.textMuted, fontFamily: fonts.sans },
-                          ]}
-                        >
-                          +{overflowCount} more
-                        </Text>
-                      )}
-                    </View>
-                  ) : (
-                    /* Mobile: fixed baseline dot row so every day number aligns horizontally */
-                    <View style={styles.dotsRow}>
-                      {cell.hasFestival && (
-                        <View
-                          style={[styles.dot, { backgroundColor: accent.primary }]}
-                        />
-                      )}
-                      {cell.hasSolarTerm && (
-                        <View
-                          style={[styles.dot, { backgroundColor: theme.solarTerm }]}
-                        />
-                      )}
-                      {cell.hasPersonalEvent && (
-                        <View
-                          style={[styles.dot, { backgroundColor: theme.eventDot }]}
-                        />
-                      )}
-                    </View>
-                  )}
-                </Pressable>
+                  cell={cell}
+                  isSelected={isSelected}
+                  isWide={isWide}
+                  showRightBorder={colIdx < 6}
+                  maxVisibleItems={maxVisibleItems}
+                  theme={theme}
+                  accent={accent}
+                  sansFont={fonts.sans}
+                  onSelectDay={onSelectDay}
+                />
               );
             })}
           </View>
@@ -275,7 +323,7 @@ export function CalendarGrid({
       </View>
     </View>
   );
-}
+});
 
 const styles = StyleSheet.create({
   container: {

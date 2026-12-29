@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Modal,
   Pressable,
@@ -24,6 +24,7 @@ import { getPanchangDetail } from '../engine/panchang';
 import type {
   CultureTag,
   DayBundle,
+  HinduPanchangDetail,
   TimedPanchangElement,
 } from '../engine/types';
 import type { CalendarEvent } from '../storage/types';
@@ -82,13 +83,30 @@ export function DayDetailSheet({
   const { settings, theme, fonts } = useApp();
   const t = getStrings(settings.uiLanguage);
 
-  const panchangDetail = useMemo(() => {
-    if (!visible || !bundle) return null;
-    return getPanchangDetail(
-      bundle.gregorian,
-      settings.location,
-      settings.lunarSystem,
-    );
+  const [panchangDetail, setPanchangDetail] = useState<HinduPanchangDetail | null>(null);
+
+  useEffect(() => {
+    if (!visible || !bundle) {
+      setPanchangDetail(null);
+      return;
+    }
+    let cancelled = false;
+    // Defer transition bisection one frame so the sheet slides open without blocking the JS thread.
+    const timer = setTimeout(() => {
+      if (cancelled) return;
+      const computed = getPanchangDetail(
+        bundle.gregorian,
+        settings.location,
+        settings.lunarSystem,
+      );
+      if (!cancelled) {
+        setPanchangDetail(computed);
+      }
+    }, 0);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
   }, [visible, bundle, settings.location, settings.lunarSystem]);
 
   if (!bundle) {

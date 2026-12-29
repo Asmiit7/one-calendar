@@ -1,6 +1,6 @@
 {
   "name": "one-calendar",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Multi-calendar mobile app supporting English (Gregorian), Nepali (Bikram Sambat), Indian (Saka Samvat & Hindu Panchang), and Chinese (lunisolar) calendars.",
   "main": "expo-router/entry",
   "license": "MIT",

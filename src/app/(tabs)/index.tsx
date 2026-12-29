@@ -505,7 +505,7 @@ export default function CalendarsScreen() {
         dayOfWeek: b.gregorian.dayOfWeek,
         primaryLabel,
         isToday: iso === todayIso,
-        isSelected: iso === selectedIso,
+        isSelected: false,
         hasFestival,
         hasSolarTerm,
         hasPersonalEvent: dayEvs.length > 0,
@@ -513,7 +513,7 @@ export default function CalendarsScreen() {
         accessibilityLabel: parts.join(', '),
       };
     });
-  }, [bundles, activeSystem, eventsByIso, todayIso, selectedIso, theme]);
+  }, [bundles, activeSystem, eventsByIso, todayIso, theme]);
 
   const monthHighlights = useMemo(() => {
     const items: Array<{
@@ -1036,6 +1036,7 @@ export default function CalendarsScreen() {
             activeSystem={activeSystem}
             weekStart={settings.weekStart}
             cells={cells}
+            selectedIso={selectedIso}
             weekdayLabels={t.weekdaysShort}
             weekdayLabelsFull={t.weekdaysFull}
             onSelectDay={handleSelectDay}

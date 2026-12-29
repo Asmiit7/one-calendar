@@ -24,6 +24,10 @@ import type {
 const MS_PER_MIN = 60_000;
 const MS_PER_DAY = 86_400_000;
 const MAX_MONTH_CACHE_BUCKETS = 24;
+const MAX_SUNRISE_CACHE_ENTRIES = 512;
+const MAX_ELEMENT_CACHE_ENTRIES = 512;
+const MAX_LUNAR_CYCLE_CACHE_ENTRIES = 64;
+const MAX_DETAIL_CACHE_ENTRIES = 64;
 
 export interface PanchangInstantElements {
   ayanamsaDeg: number;
@@ -60,6 +64,23 @@ export interface HinduTithiQuery {
 
 // Two-tier LRU month cache: key = `${year}-${month}|${locKey}|${lunarSystem}` -> Map<iso, HinduPanchangSummary>
 const monthSummaryCache = new Map<string, Map<string, HinduPanchangSummary>>();
+// Shared astronomy caches to eliminate redundant root-finding calls across month & festival calculations
+const sunriseSunsetCache = new Map<string, SunriseSunsetResult>();
+const elementCache = new Map<number, PanchangInstantElements>();
+const lunarCycleCache: NewMoonBracket[] = [];
+const detailCache = new Map<string, HinduPanchangDetail>();
+
+function setBoundedMap<K, V>(map: Map<K, V>, key: K, value: V, maxSize: number): void {
+  if (map.has(key)) {
+    map.delete(key);
+  } else if (map.size >= maxSize) {
+    const oldestKey = map.keys().next().value;
+    if (oldestKey !== undefined) {
+      map.delete(oldestKey);
+    }
+  }
+  map.set(key, value);
+}
 
 function norm360(deg: number): number {
   const m = deg % 360;
@@ -78,6 +99,10 @@ function getLocationKey(loc: LocationConfig): string {
 
 export function clearPanchangCache(): void {
   monthSummaryCache.clear();
+  sunriseSunsetCache.clear();
+  elementCache.clear();
+  lunarCycleCache.length = 0;
+  detailCache.clear();
 }
 
 export function computeLahiriAyanamsaDeg(t: Astronomy.AstroTime): number {
@@ -86,6 +111,9 @@ export function computeLahiriAyanamsaDeg(t: Astronomy.AstroTime): number {
 }
 
 export function getElementAtInstant(t: Astronomy.AstroTime): PanchangInstantElements {
+  const cached = elementCache.get(t.ut);
+  if (cached) return cached;
+
   const ayanamsaDeg = computeLahiriAyanamsaDeg(t);
   const sunTrop = Astronomy.SunPosition(t).elon;
   const moonTrop = Astronomy.EclipticGeoMoon(t).lon;
@@ -106,7 +134,7 @@ export function getElementAtInstant(t: Astronomy.AstroTime): PanchangInstantElem
 
   const karanaIndex = Math.min(60, Math.floor(elongation / 6) + 1);
 
-  return {
+  const result: PanchangInstantElements = {
     ayanamsaDeg,
     sunSiderealDeg,
     moonSiderealDeg,
@@ -118,6 +146,8 @@ export function getElementAtInstant(t: Astronomy.AstroTime): PanchangInstantElem
     yogaIndex,
     karanaIndex,
   };
+  setBoundedMap(elementCache, t.ut, result, MAX_ELEMENT_CACHE_ENTRIES);
+  return result;
 }
 
 export function formatLocalTime(
@@ -154,6 +184,10 @@ export function getSunriseSunset(
   g: Pick<GregorianDate, 'year' | 'month' | 'day'>,
   loc: LocationConfig,
 ): SunriseSunsetResult {
+  const cacheKey = `${g.year}-${g.month}-${g.day}|${getLocationKey(loc)}`;
+  const cached = sunriseSunsetCache.get(cacheKey);
+  if (cached) return cached;
+
   const observer = new Astronomy.Observer(loc.latitude, loc.longitude, loc.elevationMeters);
   const localMidnightUtcMs =
     Date.UTC(g.year, g.month - 1, g.day, 0, 0, 0) - loc.utcOffsetMinutes * MS_PER_MIN;
@@ -182,13 +216,15 @@ export function getSunriseSunset(
     sunset = Astronomy.MakeTime(new Date(fallbackMs));
   }
 
-  return {
+  const result: SunriseSunsetResult = {
     sunrise,
     sunset,
     sunriseLocalStr: formatLocalTime(sunrise, g, loc.utcOffsetMinutes, false),
     sunsetLocalStr: formatLocalTime(sunset, g, loc.utcOffsetMinutes, false),
     polarFallback,
   };
+  setBoundedMap(sunriseSunsetCache, cacheKey, result, MAX_SUNRISE_CACHE_ENTRIES);
+  return result;
 }
 
 interface NewMoonBracket {
@@ -328,6 +364,22 @@ function makeElementSummary(
   };
 }
 
+function getEnclosingLunarCycle(instant: Astronomy.AstroTime): NewMoonBracket {
+  for (let i = lunarCycleCache.length - 1; i >= 0; i--) {
+    const entry = lunarCycleCache[i];
+    if (entry.prevNm.ut <= instant.ut && instant.ut < entry.nextNm.ut) {
+      return entry;
+    }
+  }
+  const { prevNm, nextNm } = findEnclosingNewMoons(instant);
+  const bracket = analyzeLunarCycle(prevNm, nextNm);
+  if (lunarCycleCache.length >= MAX_LUNAR_CYCLE_CACHE_ENTRIES) {
+    lunarCycleCache.shift();
+  }
+  lunarCycleCache.push(bracket);
+  return bracket;
+}
+
 function computePanchangSummaryUncached(
   g: GregorianDate,
   loc: LocationConfig,
@@ -337,8 +389,7 @@ function computePanchangSummaryUncached(
   const { sunrise, sunset, sunriseLocalStr, sunsetLocalStr } = getSunriseSunset(g, loc);
   const elements = getElementAtInstant(sunrise);
 
-  const { prevNm, nextNm } = findEnclosingNewMoons(sunrise);
-  const bracket = analyzeLunarCycle(prevNm, nextNm);
+  const bracket = getEnclosingLunarCycle(sunrise);
   const monthInfo = resolveLunarMonthForDisplay(bracket, elements.paksha, lunarSystem);
 
   const { tithi, nakshatra, yoga, karana } = makeElementSummary(elements);
@@ -477,6 +528,10 @@ export function getPanchangDetail(
   loc: LocationConfig,
   lunarSystem: LunarSystem = 'purnimanta',
 ): HinduPanchangDetail {
+  const detailKey = `${g.iso}|${getLocationKey(loc)}|${lunarSystem}`;
+  const cachedDetail = detailCache.get(detailKey);
+  if (cachedDetail) return cachedDetail;
+
   const summary = getPanchangSummary(g, loc, lunarSystem);
   const sunrise = Astronomy.MakeTime(new Date(summary.sunriseUtcIso));
   const nextDay = addDaysUnchecked(g, 1);
@@ -521,7 +576,7 @@ export function getPanchangDetail(
     getKaranaLabel,
   );
 
-  return {
+  const detail: HinduPanchangDetail = {
     ...summary,
     tithi: tithiTransitions[0] ?? summary.tithi,
     nakshatra: nakshatraTransitions[0] ?? summary.nakshatra,
@@ -532,6 +587,8 @@ export function getPanchangDetail(
     yogaTransitions,
     karanaTransitions,
   };
+  setBoundedMap(detailCache, detailKey, detail, MAX_DETAIL_CACHE_ENTRIES);
+  return detail;
 }
 
 /**
