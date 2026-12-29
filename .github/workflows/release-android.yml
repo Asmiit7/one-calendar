@@ -20,7 +20,7 @@ concurrency:
 
 jobs:
   build-android:
-    name: Build arm64-v8a APK
+    name: Build arm64-v8a & universal APKs
     runs-on: ubuntu-latest
 
     steps:
@@ -52,7 +52,21 @@ jobs:
           java-version: '17'
 
       - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
+        shell: bash
+        run: |
+          if [ -z "${ANDROID_HOME:-}" ]; then
+            echo "ANDROID_HOME=/usr/local/lib/android/sdk" >> "$GITHUB_ENV"
+            echo "ANDROID_SDK_ROOT=/usr/local/lib/android/sdk" >> "$GITHUB_ENV"
+            SDK_DIR="/usr/local/lib/android/sdk"
+          else
+            SDK_DIR="$ANDROID_HOME"
+          fi
+          echo "Using Android SDK at: $SDK_DIR"
+          ls -la "$SDK_DIR"
+          CMDLINE_BIN="$(find "$SDK_DIR/cmdline-tools" -name sdkmanager 2>/dev/null | head -n 1 || true)"
+          if [ -n "$CMDLINE_BIN" ]; then
+            yes | "$CMDLINE_BIN" --licenses >/dev/null 2>&1 || true
+          fi
 
       - name: Setup Gradle cache
         uses: gradle/actions/setup-gradle@v4
